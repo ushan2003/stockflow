@@ -1,0 +1,48 @@
+{
+  "name": "StockFlow Inventory",
+  "short_name": "StockFlow",
+  "description": "Inventory, QR scanning, shelf restocking, and reorder alerts for small supermarkets.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5fbf7",
+  "theme_color": "#0d9098",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Inventory",
+      "short_name": "Inventory",
+      "url": "./index.html#inventory"
+    },
+    {
+      "name": "Order List",
+      "short_name": "Orders",
+      "url": "./index.html#orders"
+    },
+    {
+      "name": "Stock In",
+      "short_name": "Stock In",
+      "url": "./index.html#stockin"
+    },
+    {
+      "name": "Restock",
+      "short_name": "Restock",
+      "url": "./index.html#restock"
+    }
+  ]
+}

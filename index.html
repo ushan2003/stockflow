@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d9098" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="StockFlow" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>StockFlow</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <section class="pin-lock" id="pinLock" hidden aria-label="PIN lock">
+      <div class="pin-card">
+        <div class="brand-mark">SF</div>
+        <h2 id="pinTitle">Unlock StockFlow</h2>
+        <p id="pinHelp">Enter your PIN to continue.</p>
+        <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="PIN" />
+        <div class="pin-actions">
+          <button id="pinSubmitButton" type="button">Unlock</button>
+          <button id="pinCancelButton" type="button">Cancel</button>
+        </div>
+        <p id="pinMessage" class="pin-message"></p>
+      </div>
+    </section>
+
+    <main class="shell">
+      <aside class="rail" aria-label="Summary">
+        <div class="brand">
+          <div class="brand-mark">SF</div>
+          <div>
+            <h1>StockFlow</h1>
+            <p id="todayLabel"></p>
+          </div>
+        </div>
+
+        <section class="scanner" aria-label="Code scanner">
+          <div class="section-head">
+            <h2>Scanner</h2>
+            <button class="icon-button" id="toggleScanner" type="button" title="Start scanner" aria-label="Start scanner">
+              <span class="icon">[]</span>
+            </button>
+          </div>
+          <div class="video-frame">
+            <video id="scannerVideo" playsinline muted></video>
+            <div class="scan-guide" aria-hidden="true"></div>
+            <div id="scannerState" class="scanner-state">Ready</div>
+          </div>
+          <div class="scanner-tools" id="scannerTools" hidden>
+            <label>
+              <span>Zoom</span>
+              <input id="zoomRange" type="range" min="1" max="1" step="0.1" value="1" />
+            </label>
+            <button id="torchButton" type="button" hidden>Torch</button>
+          </div>
+          <div class="manual-scan">
+            <input id="manualQr" type="text" autocomplete="off" placeholder="QR or barcode value" />
+            <button id="manualScanButton" type="button">Scan</button>
+          </div>
+        </section>
+
+        <section class="alerts" aria-label="Reorder alerts">
+          <div class="section-head">
+            <h2>Reorder</h2>
+            <button class="icon-button" id="notifyButton" type="button" title="Enable notifications" aria-label="Enable notifications">
+              <span class="icon">!</span>
+            </button>
+          </div>
+          <div id="alertList" class="alert-list"></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <div class="topbar">
+          <div class="search-wrap">
+            <input id="searchInput" type="search" autocomplete="off" placeholder="Search products, SKU, code, supplier" />
+          </div>
+          <div class="top-count" aria-label="Product count">
+            <span>Products</span>
+            <strong id="productCount">0</strong>
+          </div>
+          <div class="view-switch" role="tablist" aria-label="View">
+            <button class="view-tab active" data-view="home" type="button">Home</button>
+            <button class="view-tab" data-view="inventory" type="button">Inventory</button>
+            <button class="view-tab" data-view="orders" type="button">Order list</button>
+            <button class="view-tab" data-view="stockin" type="button">Stock in</button>
+            <button class="view-tab" data-view="restock" type="button">Restock</button>
+            <button class="view-tab" data-view="backup" type="button">Backup</button>
+          </div>
+          <div class="actions">
+            <button id="installButton" class="install-button" type="button" hidden>Install</button>
+            <button id="undoButton" type="button" disabled>Undo</button>
+            <button id="exportButton" type="button">Backup</button>
+            <button id="csvExportButton" type="button">CSV</button>
+            <label class="button import-button" for="importFile">Import CSV/backup</label>
+            <input id="importFile" type="file" accept="application/json,.json,text/csv,.csv" />
+            <button id="pinButton" type="button">Lock</button>
+            <button id="newProductButton" type="button">New product</button>
+          </div>
+        </div>
+
+        <section class="home-view" aria-label="Main menu">
+          <div class="home-dashboard" aria-label="Dashboard">
+            <article class="dash-card">
+              <span>Products</span>
+              <strong id="homeProductsCount">0</strong>
+            </article>
+            <article class="dash-card warn">
+              <span>Need ordering</span>
+              <strong id="homeLowCount">0</strong>
+            </article>
+            <article class="dash-card">
+              <span>Pending restock</span>
+              <strong id="homeRestockCount">0</strong>
+            </article>
+            <article class="dash-card warn">
+              <span>Expiring soon</span>
+              <strong id="homeExpiryCount">0</strong>
+            </article>
+          </div>
+          <div class="backup-reminder" id="backupReminder" hidden>
+            <div>
+              <strong>Backup due</strong>
+              <span id="backupReminderText">Export a backup to keep your stock data safer.</span>
+            </div>
+            <button id="backupNowButton" type="button">Backup</button>
+          </div>
+          <div class="menu-grid">
+            <button class="menu-tile" data-view="inventory" type="button">
+              <strong>Inventory</strong>
+              <span>Products</span>
+            </button>
+            <button class="menu-tile" data-view="orders" type="button">
+              <strong>Order list</strong>
+              <span>Reorder</span>
+            </button>
+            <button class="menu-tile" data-view="stockin" type="button">
+              <strong>Stock in</strong>
+              <span>Receive</span>
+            </button>
+            <button class="menu-tile" data-view="restock" type="button">
+              <strong>Restock</strong>
+              <span>Shelves</span>
+            </button>
+            <button class="menu-tile" data-view="backup" type="button">
+              <strong>Backup</strong>
+              <span>Safety</span>
+            </button>
+          </div>
+          <div class="expiry-panel">
+            <div class="table-head">
+              <h2>Expiring Soon</h2>
+            </div>
+            <div id="expiryList" class="expiry-list"></div>
+          </div>
+          <div class="activity-panel">
+            <div class="table-head">
+              <h2>Recent Activity</h2>
+            </div>
+            <div id="activityList" class="activity-list"></div>
+          </div>
+        </section>
+
+        <section class="editor inventory-view" aria-label="Product editor">
+          <div id="scanActionPanel" class="scan-actions" hidden>
+            <div>
+              <h2 id="scanActionTitle">Product found</h2>
+              <p id="scanActionMeta"></p>
+            </div>
+            <div class="scan-action-buttons">
+              <button id="quickStockInButton" type="button">+ Stock In</button>
+              <button id="quickRestockButton" type="button">Restock Shelf</button>
+              <button id="quickEditButton" type="button">Edit</button>
+              <button id="quickOrderButton" type="button">Order</button>
+            </div>
+          </div>
+          <form id="productForm">
+            <input id="productId" type="hidden" />
+            <div class="photo-box">
+              <img id="photoPreview" alt="" />
+              <div class="photo-actions">
+                <button id="viewCurrentPhotoButton" class="photo-action" type="button">View</button>
+                <button id="photoCameraButton" class="photo-action" type="button">Take photo</button>
+                <button id="photoUploadButton" class="photo-action" type="button">Upload</button>
+              </div>
+              <input id="photoCameraInput" type="file" accept="image/*" capture="environment" />
+              <input id="photoUploadInput" type="file" accept="image/*" />
+            </div>
+
+            <div class="form-grid">
+              <label>
+                <span>Name</span>
+                <input id="nameInput" type="text" required placeholder="Product name" />
+              </label>
+              <label>
+                <span>QR / barcode</span>
+                <input id="qrInput" type="text" required placeholder="Scanned code value" />
+              </label>
+              <label>
+                <span>Quantity</span>
+                <input id="quantityInput" type="number" min="0" step="1" required />
+              </label>
+              <label>
+                <span>Reorder below</span>
+                <input id="minStockInput" type="number" min="0" step="1" required />
+              </label>
+              <label>
+                <span>Order up to</span>
+                <input id="targetStockInput" type="number" min="0" step="1" />
+              </label>
+              <label>
+                <span>SKU</span>
+                <input id="skuInput" type="text" placeholder="SKU" />
+              </label>
+              <label>
+                <span>Unit</span>
+                <input id="unitInput" type="text" placeholder="pcs, boxes, kg" />
+              </label>
+              <div class="category-field">
+                <label>
+                  <span>Category</span>
+                  <input id="categoryInput" type="text" placeholder="Category" />
+                </label>
+                <div class="category-picker" aria-label="Quick categories">
+                  <button class="category-choice" data-category="Beers" type="button">Beers</button>
+                  <button class="category-choice" data-category="Wines" type="button">Wines</button>
+                  <button class="category-choice" data-category="Ciders" type="button">Ciders</button>
+                  <button class="category-choice" data-category="Cocktails" type="button">Cocktails</button>
+                </div>
+              </div>
+              <label>
+                <span>Expiry date</span>
+                <input id="expiryDateInput" type="date" />
+              </label>
+              <label>
+                <span>Location</span>
+                <input id="locationInput" type="text" placeholder="Shelf or room" />
+              </label>
+              <label>
+                <span>Supplier</span>
+                <input id="supplierInput" type="text" placeholder="Supplier" />
+              </label>
+              <label>
+                <span>Order link</span>
+                <input id="orderUrlInput" type="url" placeholder="https://..." />
+              </label>
+              <label class="wide">
+                <span>Notes</span>
+                <textarea id="notesInput" rows="2" placeholder="Batch, expiry, pack size"></textarea>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button id="saveButton" type="submit">Save</button>
+              <button id="productBackButton" type="button">Back to menu</button>
+              <button id="clearButton" type="button">Clear</button>
+              <button id="deleteButton" class="danger" type="button">Delete</button>
+            </div>
+          </form>
+          <div class="product-extra">
+            <div>
+              <div class="table-head">
+                <h2>Batches</h2>
+              </div>
+              <div id="batchList" class="batch-list"></div>
+            </div>
+            <div>
+              <div class="table-head">
+                <h2>Product Activity</h2>
+              </div>
+              <div id="productActivityList" class="activity-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="restock restock-view" aria-label="Shelf restocking">
+          <div class="restock-entry">
+            <div>
+              <h2>Shelf Restock</h2>
+              <p>Scan an empty shelf product, enter how many are needed, then collect them from inventory.</p>
+              <button id="restockBackButton" class="flow-back" type="button">Back to menu</button>
+            </div>
+            <div class="restock-form">
+              <label class="flow-code-field">
+                <span>Product code</span>
+                <input id="restockQrInput" type="text" autocomplete="off" placeholder="Scan or enter code" />
+              </label>
+              <label class="flow-quantity-field">
+                <span>Quantity to shelf</span>
+                <input id="restockQtyInput" type="number" min="1" step="1" value="1" />
+              </label>
+              <label class="flow-note-field">
+                <span>Note</span>
+                <input id="restockNoteInput" type="text" autocomplete="off" placeholder="Shelf, aisle, urgency" />
+              </label>
+              <button id="restockScanButton" class="flow-find-button" type="button">Find</button>
+              <button id="restockAddButton" class="flow-submit-button" type="button">Add to list</button>
+            </div>
+          </div>
+          <div id="restockMessage" class="restock-message">Waiting for shelf scan</div>
+          <div id="restockProduct" class="restock-product"></div>
+          <div class="flow-list-panel">
+            <div class="table-head">
+              <h2>Restock List</h2>
+              <div class="inline-actions">
+                <button id="undoRestockClearButton" type="button" hidden>Undo clear</button>
+                <button id="clearRestockButton" type="button">Clear list</button>
+              </div>
+            </div>
+            <div id="restockList" class="restock-list"></div>
+          </div>
+        </section>
+
+        <section class="orders orders-view" aria-label="Need to order">
+          <div class="table-head">
+            <div>
+              <h2>Need to Order</h2>
+              <p>Products appear here only when inventory is below their own reorder value.</p>
+            </div>
+            <div class="inline-actions">
+              <button id="ordersBackButton" type="button">Back to menu</button>
+              <button id="orderPdfButton" type="button">Export PDF</button>
+              <button id="copyOrderListButton" type="button">Copy list</button>
+            </div>
+          </div>
+          <div class="order-scroll">
+            <div id="orderList" class="order-list"></div>
+            <div class="ordered-section">
+              <div class="table-head">
+                <h2>Already Ordered</h2>
+                <div class="inline-actions">
+                  <button id="undoOrderClearButton" type="button" hidden>Undo clear</button>
+                  <button id="clearAllOrdersButton" type="button">Clear ordered</button>
+                </div>
+              </div>
+              <div id="orderedList" class="order-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="restock stockin-view" aria-label="Stock receiving">
+          <div class="restock-entry">
+            <div>
+              <h2>Stock In</h2>
+              <p>Scan an existing product delivery, enter the received quantity, and add it to inventory.</p>
+              <button id="stockInBackButton" class="flow-back" type="button">Back to menu</button>
+            </div>
+            <div class="stockin-form">
+              <label class="flow-code-field">
+                <span>Product code</span>
+                <input id="stockInCodeInput" type="text" autocomplete="off" placeholder="Scan or enter code" />
+              </label>
+              <label class="flow-quantity-field">
+                <span>Quantity received</span>
+                <input id="stockInQtyInput" type="number" min="1" step="1" value="1" />
+              </label>
+              <label class="flow-note-field">
+                <span>Note</span>
+                <input id="stockInNoteInput" type="text" autocomplete="off" placeholder="Delivery, invoice, batch" />
+              </label>
+              <label class="flow-batch-field">
+                <span>Batch</span>
+                <input id="stockInBatchInput" type="text" autocomplete="off" placeholder="Lot or batch" />
+              </label>
+              <label class="flow-expiry-field">
+                <span>Batch expiry</span>
+                <input id="stockInExpiryInput" type="date" />
+              </label>
+              <button id="stockInFindButton" class="flow-find-button" type="button">Find</button>
+              <button id="stockInAddButton" class="flow-submit-button" type="button">Add stock</button>
+            </div>
+          </div>
+          <div id="stockInMessage" class="restock-message">Waiting for delivery scan</div>
+          <div id="stockInProduct" class="restock-product"></div>
+          <div class="flow-list-panel">
+            <div class="table-head">
+              <h2>Stock In History</h2>
+              <button id="clearStockInButton" type="button">Clear history</button>
+            </div>
+            <div id="stockInList" class="restock-list"></div>
+          </div>
+        </section>
+
+        <section class="backup-view" aria-label="Backup and restore">
+          <div class="table-head">
+            <div>
+              <h2>Backup & Restore</h2>
+              <p id="backupStatusText">No backup exported yet.</p>
+            </div>
+          </div>
+          <div class="backup-grid">
+            <article class="backup-card">
+              <span>Products</span>
+              <strong id="backupProductCount">0</strong>
+            </article>
+            <article class="backup-card">
+              <span>Activities</span>
+              <strong id="backupActivityCount">0</strong>
+            </article>
+            <article class="backup-card">
+              <span>Last backup</span>
+              <strong id="backupLastDate">Never</strong>
+            </article>
+          </div>
+          <div class="backup-actions">
+            <button id="backupExportButton" type="button">Export backup</button>
+            <button id="backupCsvButton" type="button">Export CSV</button>
+            <label class="button import-button" for="importFile">Import backup / CSV</label>
+            <label class="button import-button" for="importFile">Load products CSV</label>
+          </div>
+          <p id="importStatusText" class="import-status">CSV import accepts StockFlow exports and stock reports with Barcode, Description, Prod Num, Min Qty, and Stock Level columns.</p>
+        </section>
+
+        <section class="inventory inventory-view" aria-label="Inventory">
+          <div class="table-head">
+            <h2>Inventory</h2>
+            <div class="filters" role="tablist" aria-label="Stock filter">
+              <button class="filter active" data-filter="all" type="button">All</button>
+              <button class="filter" data-filter="low" type="button">Reorder</button>
+              <button class="filter" data-filter="ok" type="button">In stock</button>
+            </div>
+          </div>
+          <div class="inventory-search">
+            <input id="inventorySearchInput" type="search" autocomplete="off" placeholder="Search inventory by name, barcode, SKU, supplier, location" />
+            <select id="sortSelect" aria-label="Sort inventory">
+              <option value="low">Low stock first</option>
+              <option value="name">Name A-Z</option>
+              <option value="expiry">Expiring soon</option>
+              <option value="updated">Newest updated</option>
+              <option value="quantity">Highest stock</option>
+            </select>
+            <button id="clearInventorySearchButton" type="button">Clear</button>
+          </div>
+          <div id="categoryChips" class="category-chips" aria-label="Category filter"></div>
+          <div id="productList" class="product-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <section id="photoViewer" class="photo-viewer" hidden role="dialog" aria-modal="true" aria-label="Product photo">
+      <div class="photo-viewer-bar">
+        <button id="photoViewerBackButton" type="button">Back</button>
+        <div>
+          <strong id="photoViewerTitle">Product photo</strong>
+          <span id="photoViewerMeta"></span>
+        </div>
+      </div>
+      <div class="photo-viewer-stage">
+        <img id="photoViewerImage" alt="" />
+      </div>
+    </section>
+
+    <template id="productRowTemplate">
+      <article class="product-row">
+        <button class="product-photo-button" type="button">
+          <img class="product-photo" alt="" />
+          <span>View</span>
+        </button>
+        <div class="product-main">
+          <h3></h3>
+          <p></p>
+        </div>
+        <div class="stock-pill"></div>
+        <div class="stepper">
+          <button class="minus" type="button" title="Remove one" aria-label="Remove one">-</button>
+          <button class="plus" type="button" title="Add one" aria-label="Add one">+</button>
+        </div>
+        <button class="edit" type="button">Edit details</button>
+      </article>
+    </template>
+
+    <script src="./zxing-browser.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
